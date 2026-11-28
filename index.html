@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>플래시 암산 연습</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- 처음 화면 (설정) -->
+<div class="wrap" id="setup">
+  <h1>플래시 암산 연습</h1>
+  <div class="topbar">
+    <div class="avatar" id="miniChar"></div>
+    <div class="who">
+      <div class="name" id="charNameTxt"></div>
+      <div class="stars">⭐ <span id="starCount"></span> · ⏸ 타임스톱 <span id="tsCount"></span>개</div>
+    </div>
+    <button class="shopbtn" id="btnShop">🛍 상점 · 꾸미기</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab" data-mode="grade">급수 모드</button>
+    <button class="tab" data-mode="free">자유 모드</button>
+  </div>
+
+  <div class="card" id="gradePanel">
+    <div class="grades" id="gradeGrid"></div>
+  </div>
+
+  <div class="card" id="freePanel">
+    <label class="row">자릿수
+      <select id="fDigits">
+        <option value="1">1자리</option>
+        <option value="2">2자리</option>
+        <option value="3">3자리</option>
+        <option value="1-2">1~2자리 섞기</option>
+        <option value="2-3">2~3자리 섞기</option>
+      </select>
+    </label>
+    <label class="row">숫자 개수 (3~20)
+      <input id="fCount" type="number" min="3" max="20" step="1" value="5">
+    </label>
+    <label class="row">전체 표시 시간 (1~30초)
+      <input id="fSec" type="number" min="1" max="30" step="0.5" value="5">
+    </label>
+    <label class="row">계산 방식
+      <select id="fOp">
+        <option value="add">덧셈만</option>
+        <option value="mix">덧셈·뺄셈 섞기</option>
+      </select>
+    </label>
+  </div>
+
+  <div class="summary" id="summary"></div>
+  <label class="sound"><input type="checkbox" id="sound" checked> 소리 켜기</label>
+  <div class="btns">
+    <button class="big" id="btnStart">연습 시작</button>
+    <button class="big sub" id="btnExam">시험 보기</button>
+  </div>
+</div>
+
+<!-- 상점 · 꾸미기 화면 -->
+<div class="wrap" id="shop" hidden>
+  <div class="shophead">
+    <button class="backbtn" id="btnShopBack">🏠 처음 화면</button>
+    <div class="stars">⭐ <span id="shopStars"></span></div>
+  </div>
+  <div class="card mychar">
+    <div class="avatar" id="bigChar"></div>
+    <div class="gender">
+      <button data-gender="boy">👦 남자아이</button>
+      <button data-gender="girl">👧 여자아이</button>
+    </div>
+    <input id="charName" maxlength="12" placeholder="캐릭터 이름을 지어 주세요" autocomplete="off">
+  </div>
+  <div class="tabs scroll" id="shopTabs"></div>
+  <div class="itemgrid" id="itemGrid"></div>
+</div>
+
+<!-- 숫자 표시 화면 -->
+<div id="stage" hidden>
+  <div id="stageTop"><span id="stageInfo"></span><button id="btnStop">그만하기 (Esc)</button></div>
+  <div id="freezeBadge" hidden></div>
+  <div id="flash"></div>
+  <button id="btnTS" hidden></button>
+</div>
+
+<!-- 답 입력 화면 -->
+<div class="wrap" id="answer" hidden>
+  <div class="card center">
+    <div class="muted" id="answerInfo"></div>
+    <h2>정답은?</h2>
+    <input id="ansInput" type="text" inputmode="numeric" autocomplete="off" aria-label="정답 입력">
+    <div class="btns" style="justify-content:center">
+      <button class="big" id="btnSubmit" style="flex:0 1 320px">제출 (Enter)</button>
+    </div>
+    <div id="examFeedback"></div>
+  </div>
+</div>
+
+<!-- 연습 결과 화면 -->
+<div class="wrap" id="result" hidden>
+  <div class="card center">
+    <div class="result-top">
+      <div class="avatar" id="resultChar"></div>
+      <div>
+        <div class="verdict" id="verdict"></div>
+        <div id="starGain"></div>
+      </div>
+    </div>
+    <div class="muted" style="margin-top:14px">나왔던 숫자</div>
+    <div class="chips" id="resultNums"></div>
+    <div class="answer-line">정답 <b id="resultAnswer"></b></div>
+    <div class="answer-line muted" id="resultUser"></div>
+    <div class="btns">
+      <button class="big" id="btnNext">다음 문제</button>
+      <button class="big sub" id="btnReplay">같은 문제 다시 보기</button>
+    </div>
+    <div class="btns">
+      <button class="big home" id="btnHome1">🏠 처음 화면으로</button>
+    </div>
+  </div>
+</div>
+
+<!-- 시험 결과 화면 -->
+<div class="wrap" id="examResult" hidden>
+  <div class="card center">
+    <div class="muted" id="examTitle"></div>
+    <div class="score" id="examScore"></div>
+    <div class="pass" id="examPass"></div>
+    <div id="examGain"></div>
+    <div class="muted" id="examBest"></div>
+    <table class="exam">
+      <thead><tr><th>#</th><th>문제</th><th>정답</th><th>내 답</th><th></th></tr></thead>
+      <tbody id="examRows"></tbody>
+    </table>
+    <div class="btns">
+      <button class="big" id="btnNextGrade">다음 급수 도전</button>
+      <button class="big sub" id="btnRetryExam">다시 시험 보기</button>
+    </div>
+    <div class="btns">
+      <button class="big home" id="btnHome2">🏠 처음 화면으로</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/problem.js"></script>
+<script src="js/items.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
