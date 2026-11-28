@@ -138,14 +138,15 @@ input, select { font-family:inherit; -webkit-user-select:text; user-select:text;
 .dock button { --l:#b48cff; --m:#7c4dff; --d:#4a2a9e;
                flex:0 1 92px; min-width:0; border:none; background:none; padding:0;
                display:flex; flex-direction:column; align-items:center; }
-.dico { width:58px; height:58px; border-radius:18px; display:grid; place-items:center;
-        font-size:28px; background:linear-gradient(var(--l), var(--m)); border:3px solid #fff;
+.dico { width:clamp(46px, 14.5vw, 58px); height:clamp(46px, 14.5vw, 58px); border-radius:18px; display:grid; place-items:center;
+        font-size:clamp(23px, 7vw, 28px); background:linear-gradient(var(--l), var(--m)); border:3px solid #fff;
         box-shadow:0 4px 0 var(--d), 0 6px 10px rgba(0,0,0,.25); }
 .dock button:active .dico { transform:translateY(3px); box-shadow:0 1px 0 var(--d); }
 .dlbl { position:relative; margin-top:-9px; padding:1px 10px; border-radius:8px; background:var(--d);
         color:#fff; font-size:14px; white-space:nowrap; text-shadow:0 1px 0 rgba(0,0,0,.4); }
 .dock #btnShop { --l:#ffe27a; --m:#f0a500; --d:#b37700; }
-.dock #btnDress { --l:#ff9fd0; --m:#ec4899; --d:#a3195e; }
+.dock #btnSudoku { --l:#ff9fd0; --m:#ec4899; --d:#a3195e; }
+.dock #btnBackup { --l:#c3a4ff; --m:#7c4dff; --d:#4a2a9e; }
 .dock #btnSound { --l:#6cc4ff; --m:#2f8ff0; --d:#1d5fb0; }
 .dock #btnInstall { --l:#8ef06a; --m:#3fb52a; --d:#2a7d1b; }
 
@@ -238,6 +239,36 @@ table.exam td.nums { text-align:left; white-space:normal; word-break:keep-all; }
 .ts-icon { width:100px; height:100px; border-radius:22px; display:grid; place-items:center; font-size:50px;
            background:linear-gradient(#ffe27a, #f0a500); border:3px solid #fff; box-shadow:0 5px 0 #b37700; }
 
+/* 스도쿠 */
+.sd-levels { display:flex; flex-direction:column; gap:12px; margin:16px 0 14px; }
+.sd-levels .btn { width:100%; justify-content:space-between; padding:12px 18px; min-height:60px; font-size:clamp(19px, 5.4vw, 22px); }
+.sd-levels .btn small { font-size:15px; opacity:.95; }
+.sd-rule { font-size:14px; color:var(--muted); line-height:1.5; }
+.sd-top { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:14px 0 10px; }
+.sd-left { font-size:15px; color:#fff; background:rgba(0,0,0,.35); border-radius:999px; padding:4px 12px; white-space:nowrap; }
+.sd-board { display:grid; grid-template-columns:repeat(9, 1fr); width:100%; max-width:min(100%, 62vh, 480px); aspect-ratio:1;
+            margin:0 auto; background:#fff; border:4px solid #5e3712; border-radius:12px; overflow:hidden;
+            box-shadow:0 6px 0 var(--wood-dark), 0 10px 18px rgba(0,0,0,.2); }
+.sd-cell { border:none; border-right:1px solid #d9c6a3; border-bottom:1px solid #d9c6a3; background:#fff; padding:0;
+           display:grid; place-items:center; font-family:var(--num); font-size:clamp(18px, 6.2vw, 30px); font-weight:700;
+           color:#2f6fd0; min-width:0; min-height:0; font-variant-numeric:tabular-nums; }
+.sd-cell.c2, .sd-cell.c5 { border-right:2px solid #5e3712; }
+.sd-cell.c8 { border-right:none; }
+.sd-cell.r2, .sd-cell.r5 { border-bottom:2px solid #5e3712; }
+.sd-cell.r8 { border-bottom:none; }
+.sd-cell.given { color:var(--ink); font-weight:800; background:#fbf3e2; }
+.sd-cell.peer { background:#eaf5ff; }
+.sd-cell.given.peer { background:#e2ecf5; }
+.sd-cell.same { background:#cfe8ff; }
+.sd-cell.sel { background:#ffe27a; }
+.sd-cell.bad { color:var(--bad); background:#ffe1e1; }
+.sd-cell.sel.bad { background:#ffc9a8; }
+.sd-pad { display:grid; grid-template-columns:repeat(5, 1fr); gap:8px; max-width:480px; margin:16px auto 0; }
+.sd-pad .key { height:clamp(48px, 7.5vh, 58px); font-family:var(--num); font-weight:700; }
+.sd-pad .key.done { opacity:.35; }
+.sd-actions { display:flex; justify-content:center; margin-top:16px; }
+.sd-win { margin-top:16px; }
+
 /* 알림 */
 .toast { position:fixed; left:50%; bottom:calc(120px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:30;
          background:rgba(40,24,10,.92); color:#fff; padding:10px 18px; border-radius:14px; font-size:16px; white-space:nowrap; }
@@ -246,6 +277,15 @@ table.exam td.nums { text-align:left; white-space:normal; word-break:keep-all; }
 .modal .mtitle { font-size:22px; margin-bottom:8px; }
 .modal .mbody { font-size:16px; line-height:1.6; color:#5a3a1c; }
 .modal .btn { width:100%; margin-top:16px; }
+.modal .panel { max-height:calc(100vh - 40px); overflow-y:auto; }
+.bk-sum { font-size:18px; color:var(--ink); white-space:nowrap; }
+.bk-note { font-size:13px; color:var(--muted); line-height:1.5; margin-top:6px; }
+.bk-h { font-size:17px; color:var(--ink); margin-top:16px; text-align:left; }
+.bk-code { width:100%; margin-top:6px; font-family:var(--num); font-size:12px; padding:8px; border:3px solid var(--wood);
+           border-radius:12px; background:#fff; color:var(--ink); resize:none; word-break:break-all;
+           -webkit-user-select:text; user-select:text; }
+.modal .btn.small { margin-top:8px; }
+.bk-ver { font-size:12px; color:var(--muted); margin-top:14px; }
 
 @media (min-width:600px) {
   .gcard { flex-basis:200px; }
