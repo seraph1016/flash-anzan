@@ -1,6 +1,6 @@
 /* 화면 진행, 저장, 상점 */
 const $ = id => document.getElementById(id);
-const SCREENS = ['setup', 'shop', 'stage', 'answer', 'result', 'examResult'];
+const SCREENS = ['setup', 'shop', 'sudoku', 'stage', 'answer', 'result', 'examResult'];
 function show(name) { SCREENS.forEach(s => { $(s).hidden = (s !== name); }); window.scrollTo(0, 0); }
 
 /* ================================================================
@@ -8,10 +8,31 @@ function show(name) { SCREENS.forEach(s => { $(s).hidden = (s !== name); }); win
    별, 아이템, 캐릭터, 최고 점수, 설정, 풀던 급수 시험까지 저장되어
    앱을 껐다가 다시 켜도 이어서 할 수 있습니다.
    ================================================================ */
+/* ⚠ STORE_KEY 는 절대 바꾸지 마세요. 바꾸면 모든 사람의 기록이 안 보이게 됩니다.
+   저장 형식이 바뀌면 SAVE_VERSION 을 올리고 아래 migrateStore() 에 옮기는 방법을 추가합니다. */
 const STORE_KEY = 'flashAnzan.v1';
-function loadStore() { try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch (e) { return {}; } }
+const SAVE_VERSION = 2;
+function loadStore() {
+  try { const s = JSON.parse(localStorage.getItem(STORE_KEY)); return s && typeof s === 'object' && !Array.isArray(s) ? s : {}; }
+  catch (e) { return {}; }
+}
 function saveStore() { try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {} }
 const store = loadStore();
+const isFirstRun = Object.keys(store).length === 0;
+
+/* 예전 버전의 기록을 새 버전 형식으로 옮깁니다. 옮기기 전 기록은 따로 한 벌 보관해 둡니다. */
+function migrateStore() {
+  const from = Number.isInteger(store.saveVersion) ? store.saveVersion : 1;
+  if (from >= SAVE_VERSION) return;
+  if (!isFirstRun) { try { localStorage.setItem(STORE_KEY + '.before-v' + SAVE_VERSION, JSON.stringify(store)); } catch (e) {} }
+  // v1 → v2: 저장 버전 번호와 앱 버전 기록을 새로 넣습니다. (나머지 기록은 그대로 사용)
+  store.saveVersion = SAVE_VERSION;
+}
+migrateStore();
+
+/* 앱이 새 버전으로 바뀌었는지 확인 → 처음 화면에서 알려 줍니다. */
+const upgradedFrom = !isFirstRun && store.appVersion !== APP_VERSION ? (store.appVersion || '이전') : null;
+store.appVersion = APP_VERSION;
 store.best = store.best || {};
 store.stars = Number.isFinite(store.stars) ? store.stars : 0;
 store.timestop = Number.isFinite(store.timestop) ? store.timestop : 0;
@@ -43,9 +64,9 @@ function charName() { return store.charName.trim() || '내 캐릭터'; }
 function myLook(extra) { return Object.assign({ gender: store.gender }, store.equip, extra || {}); }
 
 /* ---------- 알림 ---------- */
-function toast(msg) {
+function toast(msg, ms) {
   const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
-  document.body.appendChild(t); setTimeout(() => t.remove(), 2000);
+  document.body.appendChild(t); setTimeout(() => t.remove(), ms || 2000);
 }
 function showModal(title, bodyHtml, okText) {
   $('modalTitle').textContent = title;
@@ -233,7 +254,6 @@ function renderShop() {
   });
 }
 $('btnShop').onclick = () => openShop('help');
-$('btnDress').onclick = () => openShop('hair');
 $('btnShopBack').onclick = goSetup;
 document.querySelectorAll('[data-gender]').forEach(b => b.onclick = () => setGender(b.dataset.gender));
 $('charName').addEventListener('input', () => { store.charName = $('charName').value.slice(0, 12); saveStore(); });
@@ -453,7 +473,8 @@ function finishExam() {
   const g = exam.cfg, score = exam.items.filter(it => it.correct).length, passed = score >= EXAM_PASS;
   const prevBest = store.best[g.name];
   if (prevBest == null || score > prevBest) store.best[g.name] = score;
-  if (passed) store.stars += STAR_EXAM_BONUS;
+  const earned = score * STAR_PER_EXAM_CORRECT;   // 맞힌 개수만큼 별 (다 맞히면 10개)
+  store.stars += earned;
   delete store.examProg;
   saveStore();
   show('examResult');
@@ -461,8 +482,10 @@ function finishExam() {
   $('examScore').textContent = score + ' / ' + EXAM_COUNT;
   $('examPass').textContent = passed ? '🎉 합격! 다음 급수에 도전해요' : '불합격 · ' + EXAM_PASS + '개 맞으면 합격';
   $('examPass').className = 'pass ' + (passed ? 'ok' : 'bad');
-  $('examGain').className = passed ? 'gain' : '';
-  $('examGain').textContent = passed ? '합격 보너스 +⭐ ' + STAR_EXAM_BONUS : '';
+  $('examGain').className = earned > 0 ? 'gain' : '';
+  $('examGain').textContent = earned > 0
+    ? (score === EXAM_COUNT ? '💯 다 맞혔어요! ' : '맞힌 ' + score + '개 ') + '+⭐ ' + earned
+    : '';
   $('examBest').textContent = '최고 점수 ' + store.best[g.name] + ' / ' + EXAM_COUNT +
     (prevBest == null || score > prevBest ? ' · 새 기록!' : '');
   const tb = $('examRows'); tb.innerHTML = '';
@@ -507,7 +530,7 @@ $('btnNextGrade').onclick = () => { gradeIdx = exam.gradeIdx + 1; store.gradeIdx
 $('btnResume').onclick = resumeExam;
 $('btnResumeDrop').onclick = () => { delete store.examProg; saveStore(); renderResume(); toast('시험을 그만뒀어요'); };
 document.addEventListener('keydown', e => {
-  if (!$('modal').hidden) { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); $('modal').hidden = true; } return; }
+  if (!$('modal').hidden) { if (e.target.tagName === 'TEXTAREA') return; if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); $('modal').hidden = true; } return; }
   if (!$('stage').hidden) {
     if (e.key === 'Escape') goHome();
     if (e.key === ' ' || e.code === 'Space') { e.preventDefault(); useTimeStop(); }
@@ -520,9 +543,66 @@ document.addEventListener('keydown', e => {
   }
 });
 
+/* ---------- 기록 백업 · 불러오기 ----------
+   백업 코드를 복사해 두면, 다른 휴대폰이나 기록을 지운 뒤에도 그대로 되살릴 수 있습니다. */
+const BACKUP_PREFIX = 'FA1:';
+function makeBackupCode() {
+  const bytes = new TextEncoder().encode(JSON.stringify(store));
+  let bin = ''; bytes.forEach(b => { bin += String.fromCharCode(b); });
+  return BACKUP_PREFIX + btoa(bin);
+}
+function readBackupCode(code) {
+  code = (code || '').replace(/\s+/g, '');
+  if (!code.startsWith(BACKUP_PREFIX)) return null;
+  try {
+    const bin = atob(code.slice(BACKUP_PREFIX.length));
+    const data = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, ch => ch.charCodeAt(0))));
+    return data && typeof data === 'object' && !Array.isArray(data) && Number.isFinite(data.stars) ? data : null;
+  } catch (e) { return null; }
+}
+function openBackup() {
+  const code = makeBackupCode();
+  showModal('💾 내 기록', `
+    <div class="bk-sum">⭐ ${store.stars} · 합격 ${passedCount()}급 · 아이템 ${store.owned.length}개</div>
+    <div class="bk-note">기록은 이 휴대폰에 자동으로 저장되고,<br>앱이 새 버전으로 바뀌어도 그대로 남아요.</div>
+    <div class="bk-h">백업 코드</div>
+    <textarea id="bkCode" class="bk-code" readonly rows="3"></textarea>
+    <button class="btn blue small" id="bkCopy">📋 코드 복사하기</button>
+    <div class="bk-note">복사한 코드를 메모장이나 카톡 나에게 보내기에<br>저장해 두면 언제든 되살릴 수 있어요.</div>
+    <div class="bk-h">백업 코드로 불러오기</div>
+    <textarea id="bkIn" class="bk-code" rows="3" placeholder="여기에 백업 코드를 붙여 넣어요"></textarea>
+    <button class="btn orange small" id="bkLoad">불러오기</button>
+    <div class="bk-ver">앱 버전 ${APP_VERSION}</div>`, '닫기');
+  $('bkCode').value = code;
+  $('bkCopy').onclick = async () => {
+    try { await navigator.clipboard.writeText(code); toast('백업 코드를 복사했어요'); }
+    catch (e) { $('bkCode').select(); toast('코드를 길게 눌러 복사해 주세요'); }
+  };
+  let armed = false;
+  $('bkLoad').onclick = () => {
+    const data = readBackupCode($('bkIn').value);
+    if (!data) { toast('백업 코드가 맞지 않아요'); return; }
+    if (!armed) {   // 지금 기록을 덮어쓰므로 한 번 더 확인
+      armed = true; $('bkLoad').className = 'btn red small';
+      $('bkLoad').textContent = '한 번 더 누르면 바꿔요';
+      toast('⭐ ' + data.stars + '개 기록이에요. 지금 기록 대신 들어가요', 3000);
+      return;
+    }
+    try { localStorage.setItem(STORE_KEY + '.before-restore', JSON.stringify(store)); } catch (e) {}
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); } catch (e) {}
+    location.reload();
+  };
+}
+$('btnBackup').onclick = openBackup;
+
 /* ---------- 앱처럼 실행 (오프라인 지원) ---------- */
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    // 앱을 다시 볼 때마다 새 버전이 있는지 확인합니다.
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+  }).catch(() => {});
 }
 
+saveStore();
 goSetup();
+if (upgradedFrom) toast('🎉 새 버전 업데이트! 기록은 그대로예요', 3500);

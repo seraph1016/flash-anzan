@@ -23,9 +23,15 @@ const ITEMS = [
   // ---------- 머리 모양 (back: 머리 뒤쪽, front: 앞머리) ----------
   { id: 'hair_short', cat: 'hair', name: '짧은 머리', price: 0, front: c => `<path d="${SHORT_TOP}" fill="${c.hair}"/>` },
   { id: 'hair_long', cat: 'hair', name: '긴 생머리', price: 0,
-    back: c => `<path d="M58 80 Q56 42 100 42 Q144 42 142 80 L150 158 Q100 168 50 158 Z" fill="${c.hair}"/>`,
-    front: c => `<path d="M60 92 Q58 46 100 46 Q142 46 140 92 Q134 70 116 64 Q104 74 92 66 Q70 68 60 92 Z" fill="${c.hair}"/>
-      <path d="M60 82 L57 130 L66 130 L67 86 Z M140 82 L143 130 L134 130 L133 86 Z" fill="${c.hair}"/>` },
+    // 뒷머리: 둥근 정수리 + 목 뒤로 보이는 머리
+    back: c => `<path d="M100 42 C66 42 50 64 50 98 C50 130 48 156 47 170 Q48 181 61 178 L139 178 Q152 181 153 170 C152 156 150 130 150 98 C150 64 134 42 100 42 Z" fill="${c.hair}"/>`,
+    // 옆으로 넘긴 앞머리 + 어깨 앞으로 내려오는 옆머리 + 윤기
+    front: c => `<g fill="${c.hair}">
+        <path d="M60 96 C58 62 76 46 100 46 C126 46 144 62 140 96 C136 78 128 68 118 63 C108 72 84 76 60 90 Z"/>
+        <path d="M61 86 C54 110 54 140 50 168 C49 177 57 183 65 178 C67 160 68 130 70 104 Z"/>
+        <path d="M139 86 C146 110 146 140 150 168 C151 177 143 183 135 178 C133 160 132 130 130 104 Z"/>
+      </g>
+      <path d="M78 58 Q100 49 122 57" stroke="#fff" stroke-opacity=".28" stroke-width="4" fill="none" stroke-linecap="round"/>` },
   { id: 'hair_bob', cat: 'hair', name: '단발머리', price: 3,
     back: c => `<path d="M56 84 Q54 42 100 42 Q146 42 144 84 L146 126 Q100 134 54 126 Z" fill="${c.hair}"/>`,
     front: c => `<path d="M60 82 Q60 46 100 46 Q140 46 140 82 Z" fill="${c.hair}"/>` },
