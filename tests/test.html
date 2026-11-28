@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>플래시 암산 출제 규칙 검사</title>
+<style>
+  body { font-family:"Malgun Gothic",system-ui,sans-serif; max-width:900px; margin:24px auto; padding:0 16px; color:#1f2328; }
+  h1 { font-size:22px; }
+  table { border-collapse:collapse; width:100%; font-size:14px; }
+  th, td { border-bottom:1px solid #e5e7eb; padding:6px 8px; text-align:left; }
+  .ok { color:#15803d; font-weight:700; } .bad { color:#dc2626; font-weight:700; }
+  #summary { font-size:20px; margin:16px 0; }
+  .gallery { display:flex; flex-wrap:wrap; gap:8px; }
+  .gallery figure { margin:0; text-align:center; font-size:12px; }
+  .gallery svg { border:1px solid #e5e7eb; border-radius:10px; }
+</style>
+</head>
+<body>
+<h1>플래시 암산 출제 규칙 검사</h1>
+<p>급수마다, 그리고 자유 모드 설정마다 문제를 5,000개씩 만들어 아래 규칙을 지키는지 검사합니다.<br>
+자릿수 범위 · 숫자 개수 · 첫 숫자는 덧셈 · 중간 합계 음수 금지 · 같은 숫자 연속 금지 · 섞기는 두 자릿수 모두 등장 · 정답 계산.</p>
+<div id="summary">검사 중…</div>
+<table>
+  <thead><tr><th>결과</th><th>설정</th><th>오류</th><th>뺄셈이 나온 문제</th><th>숫자 범위</th><th>예시</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+<h1 style="margin-top:32px">아이템 그림 확인</h1>
+<div class="gallery" id="gallery"></div>
+
+<script src="../js/config.js"></script>
+<script src="../js/problem.js"></script>
+<script src="../js/items.js"></script>
+<script>
+const N = 5000;
+const cfgs = GRADE_LIST.map(g => ({ label: g.name, cfg: g }));
+for (const digits of ['1', '2', '3', '1-2', '2-3'])
+  for (const count of [3, 20])
+    for (const op of ['add', 'mix']) cfgs.push({ label: '자유', cfg: { digits, count, seconds: 5, op } });
+
+let totalFail = 0;
+const rows = document.getElementById('rows');
+for (const { label, cfg } of cfgs) {
+  let errs = 0, withMinus = 0, lo = Infinity, hi = -Infinity, firstErr = '', example = '';
+  for (let i = 0; i < N; i++) {
+    const p = generateProblem(cfg), e = validateProblem(cfg, p);
+    if (e.length) { errs++; if (!firstErr) firstErr = p.nums.join(', ') + ' → ' + e.join('; '); }
+    if (p.nums.some(x => x < 0)) withMinus++;
+    for (const x of p.nums) { lo = Math.min(lo, Math.abs(x)); hi = Math.max(hi, Math.abs(x)); }
+    if (i === 0) example = p.nums.join(' ') + ' = ' + p.answer;
+  }
+  totalFail += errs;
+  const tr = document.createElement('tr');
+  [[errs ? '실패' : '통과', errs ? 'bad' : 'ok'], [describe(cfg, label)], [errs + ' / ' + N],
+   [Math.round(withMinus / N * 100) + '%'], [lo + ' ~ ' + hi], [firstErr || example]]
+    .forEach(([v, cls]) => { const td = document.createElement('td'); td.textContent = v; if (cls) td.className = cls; tr.appendChild(td); });
+  rows.appendChild(tr);
+}
+const s = document.getElementById('summary');
+s.textContent = totalFail ? `실패 ${totalFail}건` : `모든 규칙 통과 (${cfgs.length}가지 설정 × ${N.toLocaleString()}문제)`;
+s.className = totalFail ? 'bad' : 'ok';
+
+// 아이템마다 캐릭터에 입혀 보기 (그림이 깨지지 않는지 눈으로 확인)
+const gal = document.getElementById('gallery');
+for (const gender of ['boy', 'girl']) {
+  const base = Object.assign({ gender }, DEFAULT_EQUIP, GENDER_DEFAULTS[gender]);
+  for (const it of ITEMS) {
+    const f = document.createElement('figure');
+    f.innerHTML = renderCharacter(Object.assign({}, base, { [it.cat]: it.id }), 90) +
+      '<figcaption>' + (gender === 'girl' ? '👧 ' : '👦 ') + it.name + '</figcaption>';
+    gal.appendChild(f);
+  }
+}
+</script>
+</body>
+</html>
