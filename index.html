@@ -104,7 +104,8 @@
 
   <nav class="dock">
     <button id="btnShop"><span class="dico">🛍️</span><span class="dlbl">상점</span></button>
-    <button id="btnDress"><span class="dico">👕</span><span class="dlbl">꾸미기</span></button>
+    <button id="btnSudoku"><span class="dico">🧩</span><span class="dlbl">스도쿠</span></button>
+    <button id="btnBackup"><span class="dico">💾</span><span class="dlbl">내 기록</span></button>
     <button id="btnSound"><span class="dico" id="soundIco">🔊</span><span class="dlbl" id="soundLbl">소리 켬</span></button>
     <button id="btnInstall"><span class="dico">📲</span><span class="dlbl">앱 설치</span></button>
   </nav>
@@ -114,7 +115,7 @@
 <div class="screen" id="shop" hidden>
   <header class="hud shop-hud">
     <button class="roundbtn" id="btnShopBack" aria-label="처음 화면">🏠</button>
-    <div class="sign small"><div class="sign-title">상점</div></div>
+    <div class="sign small"><div class="sign-title">상점 · 꾸미기</div></div>
     <div class="pill gold"><span class="ico">⭐</span><b id="shopStars">0</b></div>
   </header>
   <div class="wood mychar">
@@ -127,6 +128,50 @@
   </div>
   <div class="tabs-row" id="shopTabs"></div>
   <div class="itemgrid" id="itemGrid"></div>
+</div>
+
+<!-- 스도쿠 -->
+<div class="screen" id="sudoku" hidden>
+  <header class="hud shop-hud">
+    <button class="roundbtn" id="btnSdHome" aria-label="처음 화면">🏠</button>
+    <div class="sign small"><div class="sign-title">스도쿠</div></div>
+    <div class="pill gold"><span class="ico">⭐</span><b id="sdStars">0</b></div>
+  </header>
+
+  <!-- 난이도 고르기 -->
+  <div id="sdPick">
+    <div class="wood resume" id="sdResume" hidden>
+      <div class="rtxt"><div class="rt1" id="sdResumeT1"></div><div class="rt2" id="sdResumeT2"></div></div>
+      <button class="btn green small" id="btnSdResume">이어하기</button>
+    </div>
+    <div class="wood panel center">
+      <div class="ribbon">난이도를 골라요</div>
+      <div class="sd-levels" id="sdLevels"></div>
+      <div class="sd-rule">가로줄, 세로줄, 굵은 3×3 칸에<br>1부터 9까지 한 번씩만 들어가요</div>
+    </div>
+  </div>
+
+  <!-- 퍼즐 -->
+  <div id="sdPlay" hidden>
+    <div class="sd-top">
+      <span class="ribbon" id="sdInfo"></span>
+      <span class="sd-left" id="sdLeft"></span>
+    </div>
+    <div class="sd-board" id="sdBoard"></div>
+    <div class="sd-pad" id="sdPad"></div>
+    <div class="wood panel center sd-win" id="sdWin" hidden>
+      <div class="verdict ok">🎉 스도쿠 완성!</div>
+      <div class="gain" id="sdGain"></div>
+      <div class="btn-col">
+        <button class="btn green" id="btnSdAgain">▶ 같은 난이도 새 퍼즐</button>
+        <button class="btn blue" id="btnSdLevels">난이도 다시 고르기</button>
+        <button class="btn gray" id="btnSdHome2">🏠 처음 화면으로</button>
+      </div>
+    </div>
+    <div class="sd-actions" id="sdActions">
+      <button class="btn gray small" id="btnSdBack">◀ 난이도</button>
+    </div>
+  </div>
 </div>
 
 <!-- 숫자 칠판 -->
@@ -210,5 +255,6 @@
 <script src="js/problem.js"></script>
 <script src="js/items.js"></script>
 <script src="js/app.js"></script>
+<script src="js/sudoku.js"></script>
 </body>
 </html>
