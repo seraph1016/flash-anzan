@@ -1,6 +1,6 @@
 /* 오프라인에서도 실행되도록 앱 파일을 휴대폰에 보관합니다.
    파일을 고쳐서 올릴 때는 아래 버전 숫자를 하나 올려 주세요 (예: v2 → v3). */
-const CACHE = 'flash-anzan-v2';
+const CACHE = 'flash-anzan-v3';
 const FILES = [
   './', './index.html', './css/style.css',
   './js/config.js', './js/problem.js', './js/items.js', './js/app.js',
