@@ -302,8 +302,23 @@ table.exam td.nums { text-align:left; white-space:normal; word-break:keep-all; }
 .sd-actions { display:flex; justify-content:center; margin-top:16px; }
 .sd-win { margin-top:16px; }
 
+/* 펫 */
+.pet-thumb { display:grid; place-items:center; background:linear-gradient(#fff9ec, #f6e6c4); }
+.nopet { font-size:40px; opacity:.6; }
+.petcare .pet-stage { position:relative; width:140px; height:130px; display:grid; place-items:end center; border-radius:20px;
+                      background:radial-gradient(ellipse at 50% 92%, rgba(122,74,28,.18) 0 34%, transparent 35%), linear-gradient(#fffaf0, #f8e7c2); }
+.petcare .iname { font-size:20px; }
+.petlv { display:inline-block; margin-left:4px; padding:1px 9px; border-radius:999px; background:#2f8ff0; color:#fff; font-size:14px;
+         box-shadow:0 2px 0 #1d5fb0; vertical-align:2px; }
+.hearts { font-size:16px; letter-spacing:2px; white-space:nowrap; }
+.petcare .btn { max-width:320px; }
+.pet-stage.fed svg { animation:hop .45s ease-in-out 2; }
+.float-heart { position:absolute; left:50%; top:20px; font-size:28px; pointer-events:none; animation:floatUp 1s ease-out forwards; }
+@keyframes floatUp { 0% { transform:translate(-50%, 10px) scale(.6); opacity:1; } 100% { transform:translate(-50%, -40px) scale(1.2); opacity:0; } }
+.happy .pet { animation:hop .5s ease-in-out .15s 3; transform-box:fill-box; transform-origin:center bottom; }
+
 /* 알림 */
-.toast { position:fixed; left:50%; bottom:calc(120px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:30;
+.toast { position:fixed; left:50%; bottom:calc(120px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:60;
          background:rgba(40,24,10,.92); color:#fff; padding:10px 18px; border-radius:14px; font-size:16px; white-space:nowrap; }
 .modal { position:fixed; inset:0; z-index:40; background:rgba(0,0,0,.45); display:flex; align-items:center; justify-content:center; padding:20px; }
 .modal .panel { width:100%; max-width:380px; margin:0; text-align:center; }
@@ -318,6 +333,16 @@ table.exam td.nums { text-align:left; white-space:normal; word-break:keep-all; }
            border-radius:12px; background:#fff; color:var(--ink); resize:none; word-break:break-all;
            -webkit-user-select:text; user-select:text; }
 .modal .btn.small { margin-top:8px; }
+.bk-row { display:flex; gap:8px; }
+.bk-row .btn { flex:1; min-width:0; width:auto; padding:6px 8px; }
+.bk-msg { font-size:13px; line-height:1.45; color:var(--muted); margin-top:8px; min-height:19px; }
+.bk-msg.ok { color:var(--ok); } .bk-msg.bad { color:var(--bad); } .bk-msg.warn { color:#b45309; }
+.bk-confirm { margin-top:10px; padding:12px; border-radius:14px; background:#fff3f0; border:2px solid #f7c8c8; }
+.bk-ctext { font-size:14px; line-height:1.6; color:var(--ink); }
+.bk-ctext b { font-weight:400; color:var(--bad); }
+/* 기록이 지워지기 쉬운 곳에서 열었을 때 안내 */
+.save-warn { margin:0 0 12px; padding:10px 12px; border-radius:14px; background:#fff7d6; border:3px solid #f0a500;
+             color:#7a4a1c; font-size:14px; line-height:1.45; box-shadow:0 4px 0 #b37700; }
 .bk-ver { font-size:12px; color:var(--muted); margin-top:14px; }
 
 /* 키가 작은 휴대폰: 간판과 급수 카드를 조금 줄여 아래 메뉴에 가리지 않게 */
