@@ -46,6 +46,8 @@ for (const cat in DEFAULT_EQUIP) {
   const it = ITEM_BY_ID[store.equip[cat]];
   if (!it || it.cat !== cat || !isOwned(it.id)) store.equip[cat] = DEFAULT_EQUIP[cat];
 }
+// 지금 성별에 맞지 않는 머리(예: 여자아이 + 뾰족 머리)는 기본 머리로 바꿉니다. 산 아이템은 그대로 가지고 있어요.
+if (!hairFits(ITEM_BY_ID[store.equip.hair], store.gender)) store.equip.hair = GENDER_DEFAULTS[store.gender].hair;
 if (store.examProg && !(GRADE_LIST[store.examProg.gradeIdx] && Array.isArray(store.examProg.items) &&
     store.examProg.items.length < EXAM_COUNT)) delete store.examProg;
 let mode = store.mode === 'free' ? 'free' : 'grade';
@@ -113,7 +115,7 @@ function renderGrades() {
     const card = document.createElement('div');
     card.className = 'gcard wood' + (i === gradeIdx ? ' sel' : '');
     card.innerHTML =
-      `<div class="gtile" style="--c1:${c1};--c2:${c2};--c3:${c3}">${g.name}</div>
+      `<div class="gtile" style="--c1:${c1};--c2:${c2};--c3:${c3}">${g.name}${best >= EXAM_PASS ? '<span class="stamp">합격</span>' : ''}</div>
        <div class="gspec">${DIGIT_LABEL[g.digits]}</div>
        <div class="gspec2">${g.count}개 · ${fmtSec(g.seconds)}초 · ${OP_LABEL[g.op]}</div>
        <div class="gbest">${best != null ? '🏆 최고 ' + best + '/' + EXAM_COUNT + (best >= EXAM_PASS ? ' · 합격' : '') : '아직 시험 전'}</div>
@@ -127,6 +129,31 @@ function renderGrades() {
     };
     grid.appendChild(card);
   });
+  // 아래 주판알: 합격한 급수는 초록, 지금 보는 급수는 크게
+  const dots = $('gradeDots'); dots.innerHTML = '';
+  GRADE_LIST.forEach((g, i) => {
+    const b = document.createElement('button');
+    b.className = (store.best[g.name] || 0) >= EXAM_PASS ? 'pass' : '';
+    b.setAttribute('aria-label', g.name);
+    b.onclick = () => scrollToGrade(i, true);
+    dots.appendChild(b);
+  });
+  markVisibleGrade();
+}
+function scrollToGrade(i, smooth) {
+  const grid = $('gradeGrid'), card = grid.children[i];
+  if (!card) return;
+  grid.scrollTo({ left: card.offsetLeft - (grid.clientWidth - card.offsetWidth) / 2, behavior: smooth ? 'smooth' : 'auto' });
+}
+function visibleGradeIdx() {
+  const grid = $('gradeGrid'), mid = grid.scrollLeft + grid.clientWidth / 2;
+  let best = 0, bestD = Infinity;
+  [...grid.children].forEach((c, i) => { const d = Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid); if (d < bestD) { bestD = d; best = i; } });
+  return best;
+}
+function markVisibleGrade() {
+  const v = visibleGradeIdx();
+  [...$('gradeDots').children].forEach((b, i) => b.classList.toggle('on', i === v));
 }
 function centerSelectedGrade() {
   const grid = $('gradeGrid'), card = grid.children[gradeIdx];
@@ -135,7 +162,9 @@ function centerSelectedGrade() {
   grid.style.scrollBehavior = 'auto';
   grid.scrollLeft = card.offsetLeft - (grid.clientWidth - card.offsetWidth) / 2;
   grid.style.scrollBehavior = prev;
+  markVisibleGrade();
 }
+$('gradeGrid').addEventListener('scroll', () => requestAnimationFrame(markVisibleGrade), { passive: true });
 function renderResume() {
   const ep = store.examProg;
   $('resumeCard').hidden = !ep;
@@ -163,8 +192,8 @@ document.querySelectorAll('[data-mode]').forEach(t => t.onclick = () => {
   $('fCount').value = c.count; $('fSec').value = c.seconds;
   store.free = c; saveStore(); renderSetup();
 }));
-$('arrL').onclick = () => { const g = $('gradeGrid'); g.scrollBy({ left: -(g.firstElementChild.offsetWidth + 14) }); };
-$('arrR').onclick = () => { const g = $('gradeGrid'); g.scrollBy({ left: g.firstElementChild.offsetWidth + 14 }); };
+$('arrL').onclick = () => scrollToGrade(Math.max(0, visibleGradeIdx() - 1), true);
+$('arrR').onclick = () => scrollToGrade(Math.min(GRADE_LIST.length - 1, visibleGradeIdx() + 1), true);
 $('btnStartFree').onclick = () => startPractice(getFreeCfg());
 $('btnSound').onclick = () => { store.sound = !store.sound; saveStore(); renderHud(); if (store.sound) { ensureAudio(); beep(880, 0.08); } };
 
@@ -190,6 +219,7 @@ function setGender(g) {
   const from = GENDER_DEFAULTS[store.gender], to = GENDER_DEFAULTS[g];
   // 기본(무료) 머리와 옷을 입고 있을 때만 새 성별의 기본 모습으로 바꿉니다. 산 아이템은 그대로 둡니다.
   for (const cat in to) if (store.equip[cat] === from[cat]) store.equip[cat] = to[cat];
+  if (!hairFits(ITEM_BY_ID[store.equip.hair], g)) store.equip.hair = to.hair;   // 다른 성별 전용 머리는 기본 머리로
   store.gender = g; saveStore(); renderShop();
 }
 function askBuy(key, price, doBuy) {
@@ -232,7 +262,7 @@ function renderShop() {
     card.appendChild(b); grid.appendChild(card);
     return;
   }
-  ITEMS.filter(it => it.cat === shopCat).forEach(it => {
+  ITEMS.filter(it => it.cat === shopCat && hairFits(it, store.gender)).forEach(it => {
     const card = document.createElement('div');
     const equipped = store.equip[it.cat] === it.id;
     card.className = 'item wood' + (equipped ? ' equipped' : '');
@@ -255,6 +285,7 @@ function renderShop() {
 }
 $('btnShop').onclick = () => openShop('help');
 $('btnShopBack').onclick = goSetup;
+$('btnShopHome').onclick = goSetup;
 document.querySelectorAll('[data-gender]').forEach(b => b.onclick = () => setGender(b.dataset.gender));
 $('charName').addEventListener('input', () => { store.charName = $('charName').value.slice(0, 12); saveStore(); });
 

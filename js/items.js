@@ -3,7 +3,15 @@
    price(가격, 별 개수)만 바꾸면 가격이 바뀝니다.
    price가 0인 아이템은 처음부터 가지고 있습니다.
    ================================================================ */
-const SKIN = '#ffd9b3', INK = '#1f2937', TIE = '#ec4899';
+const SKIN = '#ffd9b3', SKIN_LINE = '#e8a87c', INK = '#1f2937', TIE = '#ec4899';
+/* 색을 어둡게(-) 또는 밝게(+) 바꿉니다. 머리카락 테두리 선 색에 씁니다. */
+function shadeHex(hex, amt) {
+  const n = parseInt(hex.slice(1), 16), t = amt < 0 ? 0 : 255, p = Math.abs(amt);
+  const ch = s => Math.round(((n >> s) & 255) + (t - ((n >> s) & 255)) * p);
+  return '#' + ((1 << 24) + (ch(16) << 16) + (ch(8) << 8) + ch(0)).toString(16).slice(1);
+}
+/* 이 머리 모양을 지금 성별로 고를 수 있는지 */
+function hairFits(it, gender) { return !it.gender || it.gender === gender; }
 const BODY = 'M48 200 Q48 146 100 144 Q152 146 152 200 Z';
 function starPts(cx, cy, R, r) {
   const p = [];
@@ -17,40 +25,78 @@ const CATS = [
   ['help', '도움 아이템'], ['hair', '머리 모양'], ['hairColor', '머리 색'], ['face', '표정'],
   ['clothes', '옷'], ['hat', '모자'], ['acc', '소품'], ['bg', '배경'],
 ];
-const SHORT_TOP = 'M60 92 Q58 48 100 48 Q142 48 140 92 Q132 66 100 64 Q68 66 60 92 Z';
+/* 머리카락 그리기 도구 — 테두리 선(진한 색), 머리결 선, 윤기(흰 줄)로 만화 느낌을 냅니다. */
+const HP = (c, d) => `<path d="${d}" fill="${c.hair}" stroke="${c.hairD}" stroke-width="2.5" stroke-linejoin="round"/>`;
+const HL = (c, d) => `<path d="${d}" stroke="${c.hairD}" stroke-width="1.8" fill="none" stroke-linecap="round" opacity=".75"/>`;
+const SHINE = d => `<path d="${d}" stroke="#fff" stroke-opacity=".4" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+const SHORT_TOP = 'M58 96 C54 62 72 44 100 44 C130 44 148 62 142 96 C138 80 130 70 118 66 C104 64 80 66 70 74 C64 80 60 88 58 96 Z';
+const LONG_BACK = 'M100 42 C66 42 50 64 50 98 C50 130 48 156 47 170 Q48 181 61 178 L139 178 Q152 181 153 170 C152 156 150 130 150 98 C150 64 134 42 100 42 Z';
+const LOCK_L = 'M61 86 C54 110 54 140 50 168 C49 177 57 183 65 178 C67 160 68 130 70 104 Z';
+const LOCK_R = 'M139 86 C146 110 146 140 150 168 C151 177 143 183 135 178 C133 160 132 130 130 104 Z';
 
+/* gender: 'girl' 이면 여자아이만, 'boy' 이면 남자아이만, 없으면 둘 다 고를 수 있어요. */
 const ITEMS = [
-  // ---------- 머리 모양 (back: 머리 뒤쪽, front: 앞머리) ----------
-  { id: 'hair_short', cat: 'hair', name: '짧은 머리', price: 0, front: c => `<path d="${SHORT_TOP}" fill="${c.hair}"/>` },
-  { id: 'hair_long', cat: 'hair', name: '긴 생머리', price: 0,
-    // 뒷머리: 둥근 정수리 + 목 뒤로 보이는 머리
-    back: c => `<path d="M100 42 C66 42 50 64 50 98 C50 130 48 156 47 170 Q48 181 61 178 L139 178 Q152 181 153 170 C152 156 150 130 150 98 C150 64 134 42 100 42 Z" fill="${c.hair}"/>`,
-    // 옆으로 넘긴 앞머리 + 어깨 앞으로 내려오는 옆머리 + 윤기
-    front: c => `<g fill="${c.hair}">
-        <path d="M60 96 C58 62 76 46 100 46 C126 46 144 62 140 96 C136 78 128 68 118 63 C108 72 84 76 60 90 Z"/>
-        <path d="M61 86 C54 110 54 140 50 168 C49 177 57 183 65 178 C67 160 68 130 70 104 Z"/>
-        <path d="M139 86 C146 110 146 140 150 168 C151 177 143 183 135 178 C133 160 132 130 130 104 Z"/>
-      </g>
-      <path d="M78 58 Q100 49 122 57" stroke="#fff" stroke-opacity=".28" stroke-width="4" fill="none" stroke-linecap="round"/>` },
-  { id: 'hair_bob', cat: 'hair', name: '단발머리', price: 3,
-    back: c => `<path d="M56 84 Q54 42 100 42 Q146 42 144 84 L146 126 Q100 134 54 126 Z" fill="${c.hair}"/>`,
-    front: c => `<path d="M60 82 Q60 46 100 46 Q140 46 140 82 Z" fill="${c.hair}"/>` },
-  { id: 'hair_pigtail', cat: 'hair', name: '양갈래 머리', price: 5,
-    back: c => `<ellipse cx="50" cy="112" rx="14" ry="27" fill="${c.hair}"/><ellipse cx="150" cy="112" rx="14" ry="27" fill="${c.hair}"/>`,
-    front: c => `<path d="${SHORT_TOP}" fill="${c.hair}"/><circle cx="58" cy="86" r="6" fill="${TIE}"/><circle cx="142" cy="86" r="6" fill="${TIE}"/>` },
-  { id: 'hair_pony', cat: 'hair', name: '포니테일', price: 5,
-    back: c => `<path d="M126 56 Q178 58 166 142 Q156 118 138 96 Z" fill="${c.hair}"/>`,
-    front: c => `<path d="${SHORT_TOP}" fill="${c.hair}"/><circle cx="133" cy="60" r="6" fill="${TIE}"/>` },
-  { id: 'hair_spiky', cat: 'hair', name: '뾰족 머리', price: 6,
-    front: c => `<polygon points="60,92 56,60 70,62 70,40 86,52 96,30 108,50 122,36 126,56 142,58 140,92 130,68 100,64 70,68" fill="${c.hair}"/>` },
+  // ---------- 남자아이 머리 ----------
+  { id: 'hair_short', cat: 'hair', gender: 'boy', name: '짧은 머리', price: 0,
+    front: c => HP(c, 'M58 98 C54 62 72 44 100 44 C130 44 148 62 142 98 L138 82 L130 78 L124 66 L114 76 L104 64 L94 76 L84 66 L76 78 L66 76 Z') +
+      HL(c, 'M100 48 Q98 56 104 64 M118 50 Q124 58 124 66 M82 52 Q80 60 84 66') + SHINE('M82 54 Q96 48 112 50') },
+  { id: 'hair_side', cat: 'hair', gender: 'boy', name: '가르마 머리', price: 3,
+    front: c => HP(c, 'M58 98 C54 62 72 44 100 44 C130 44 148 62 142 98 C140 88 136 82 128 80 C112 76 92 70 80 58 C74 68 64 80 58 98 Z') +
+      HL(c, 'M80 58 Q104 72 128 80 M90 50 Q112 62 134 70') + SHINE('M96 50 Q112 54 126 62') },
+  { id: 'hair_messy', cat: 'hair', gender: 'boy', name: '덥수룩 머리', price: 5,
+    front: c => HP(c, 'M56 98 C50 80 52 64 60 56 C58 46 70 40 78 44 C82 34 96 32 102 40 C110 30 126 34 128 44 C138 40 148 50 144 60 C152 68 150 84 144 98 C140 86 134 78 128 76 L122 84 C118 76 112 72 106 74 L100 82 C94 74 86 72 80 76 L72 86 C68 80 62 84 56 98 Z') +
+      HL(c, 'M78 48 Q84 58 80 74 M102 42 Q106 58 104 72 M126 48 Q124 62 128 74') + SHINE('M86 46 Q100 40 114 44') },
+  { id: 'hair_quiff', cat: 'hair', gender: 'boy', name: '올린 앞머리', price: 6,
+    front: c => HP(c, 'M58 98 C56 72 62 58 72 52 C80 34 110 26 134 30 C146 32 152 40 146 46 C150 54 146 64 142 70 L142 98 C138 82 132 72 120 68 C104 64 82 68 70 78 C64 84 60 90 58 98 Z') +
+      HL(c, 'M76 54 Q104 38 140 40 M80 64 Q108 50 142 54') + SHINE('M92 40 Q110 32 128 34') },
+  { id: 'hair_spiky', cat: 'hair', gender: 'boy', name: '뾰족 머리', price: 6,
+    front: c => HP(c, 'M58 98 L54 60 L68 62 L68 38 L86 52 L96 28 L108 50 L124 34 L126 56 L144 56 L142 98 L132 72 L118 68 L100 66 L84 68 L70 74 Z') +
+      HL(c, 'M86 52 L90 66 M108 50 L106 66 M126 56 L120 68') + SHINE('M80 52 L88 44') },
+  // ---------- 여자아이 머리 ----------
+  { id: 'hair_long', cat: 'hair', gender: 'girl', name: '긴 생머리', price: 0,
+    back: c => HP(c, LONG_BACK) + HL(c, 'M58 120 Q56 150 58 172 M142 120 Q144 150 142 172'),
+    front: c => HP(c, 'M60 96 C58 62 76 46 100 46 C126 46 144 62 140 96 C136 78 128 68 118 63 C108 72 84 76 60 90 Z') +
+      HP(c, LOCK_L) + HP(c, LOCK_R) +
+      HL(c, 'M118 63 Q124 52 128 50 M100 70 Q90 64 84 56 M60 120 Q58 146 56 168 M140 120 Q142 146 144 168') + SHINE('M78 58 Q100 49 122 57') },
+  { id: 'hair_bob', cat: 'hair', gender: 'girl', name: '앞머리 단발', price: 3,
+    back: c => HP(c, 'M54 92 C52 56 72 42 100 42 C128 42 148 56 146 92 L148 132 Q146 140 136 136 L64 136 Q54 140 52 132 Z'),
+    front: c => HP(c, 'M58 100 C56 62 74 44 100 44 C126 44 144 62 142 100 L140 80 Q100 85 60 80 Z') +
+      HP(c, 'M60 80 L56 132 Q62 137 70 134 L69 96 Z') + HP(c, 'M140 80 L144 132 Q138 137 130 134 L131 96 Z') +
+      HL(c, 'M80 62 L79 81 M100 56 L100 83 M120 62 L121 81') + SHINE('M76 56 Q100 47 124 56') },
+  { id: 'hair_sideswept', cat: 'hair', gender: 'girl', name: '옆머리 단발', price: 4,
+    back: c => HP(c, 'M54 90 C52 56 72 42 100 42 C128 42 148 56 146 90 C148 110 150 124 158 134 Q146 141 136 132 L64 132 Q54 141 42 134 C50 124 52 110 54 90 Z'),
+    front: c => HP(c, 'M58 100 C56 62 74 44 100 44 C126 44 144 62 142 100 C140 86 134 74 124 66 C110 80 84 88 62 94 Z') +
+      HP(c, 'M60 88 C56 106 54 120 50 134 Q58 138 66 131 C66 116 68 102 70 92 Z') +
+      HL(c, 'M124 66 Q100 82 66 92 M118 52 Q100 72 72 82') + SHINE('M84 54 Q104 48 122 54') },
+  { id: 'hair_hime', cat: 'hair', gender: 'girl', name: '일자 앞머리', price: 5,
+    back: c => HP(c, LONG_BACK),
+    front: c => HP(c, 'M58 100 C56 62 74 44 100 44 C126 44 144 62 142 100 L140 80 Q100 85 60 80 Z') +
+      HP(c, LOCK_L) + HP(c, LOCK_R) +
+      HL(c, 'M78 62 L77 81 M92 57 L92 83 M108 57 L108 83 M122 62 L123 81 M60 120 Q58 146 56 168 M140 120 Q142 146 144 168') + SHINE('M76 56 Q100 47 124 56') },
+  { id: 'hair_wavy', cat: 'hair', gender: 'girl', name: '웨이브 머리', price: 6,
+    back: c => HP(c, 'M100 40 C64 40 48 64 48 98 C42 112 52 124 46 138 C40 152 52 162 46 176 Q54 188 70 180 L130 180 Q146 188 154 176 C148 162 160 152 154 138 C148 124 158 112 152 98 C152 64 136 40 100 40 Z'),
+    front: c => HP(c, 'M58 100 C56 62 74 44 100 44 C126 44 144 62 142 100 C138 80 124 62 100 54 C76 62 62 80 58 100 Z') +
+      HP(c, 'M60 84 C50 100 62 112 54 126 C46 140 58 150 52 166 C50 176 58 182 66 176 C70 162 62 152 68 140 C74 128 64 116 70 102 Z') +
+      HP(c, 'M140 84 C150 100 138 112 146 126 C154 140 142 150 148 166 C150 176 142 182 134 176 C130 162 138 152 132 140 C126 128 136 116 130 102 Z') +
+      HL(c, 'M100 54 L100 46 M84 60 Q72 72 66 90 M116 60 Q128 72 134 90') + SHINE('M78 56 Q90 50 98 50 M102 50 Q112 50 122 56') },
+  { id: 'hair_pigtail', cat: 'hair', gender: 'girl', name: '양갈래 머리', price: 5,
+    back: c => HP(c, 'M50 84 C34 96 32 126 44 146 C50 136 56 118 58 96 Z') + HP(c, 'M150 84 C166 96 168 126 156 146 C150 136 144 118 142 96 Z'),
+    front: c => HP(c, SHORT_TOP) + HL(c, 'M100 46 Q96 56 98 64 M84 50 Q80 60 82 68 M116 50 Q120 60 118 66') +
+      SHINE('M80 54 Q100 46 120 54') + `<circle cx="57" cy="88" r="6" fill="${TIE}"/><circle cx="143" cy="88" r="6" fill="${TIE}"/>` },
+  { id: 'hair_pony', cat: 'hair', gender: 'girl', name: '포니테일', price: 5,
+    back: c => HP(c, 'M126 56 C176 54 178 110 162 146 C158 124 150 104 136 94 Z'),
+    front: c => HP(c, SHORT_TOP) + HL(c, 'M100 46 Q96 56 98 64 M84 50 Q80 60 82 68 M150 80 Q164 100 160 130') +
+      SHINE('M80 54 Q100 46 120 54') + `<circle cx="133" cy="60" r="6" fill="${TIE}"/>` },
+  { id: 'hair_bun', cat: 'hair', gender: 'girl', name: '올림머리', price: 8,
+    back: c => HP(c, 'M100 23 a17 17 0 1 0 0.1 0 Z') + HL(c, 'M90 34 Q100 26 110 34'),
+    front: c => HP(c, 'M60 92 C56 58 76 48 100 48 C124 48 144 58 140 92 C134 74 120 64 100 62 C80 64 66 74 60 92 Z') +
+      HL(c, 'M100 50 Q100 56 100 62 M82 54 Q74 64 70 76 M118 54 Q126 64 130 76') +
+      `<path d="M86 52 Q100 46 114 52" stroke="${TIE}" stroke-width="5" fill="none" stroke-linecap="round"/>` },
+  // ---------- 둘 다 ----------
   { id: 'hair_curly', cat: 'hair', name: '곱슬머리', price: 6,
-    back: c => `<g fill="${c.hair}"><circle cx="58" cy="100" r="12"/><circle cx="142" cy="100" r="12"/><circle cx="57" cy="118" r="10"/><circle cx="143" cy="118" r="10"/></g>`,
-    front: c => `<g fill="${c.hair}"><path d="${SHORT_TOP}"/><circle cx="64" cy="80" r="13"/><circle cx="72" cy="62" r="14"/><circle cx="88" cy="52" r="14"/>
-      <circle cx="106" cy="50" r="14"/><circle cx="122" cy="56" r="14"/><circle cx="134" cy="70" r="13"/><circle cx="138" cy="86" r="11"/></g>` },
-  { id: 'hair_bun', cat: 'hair', name: '올림머리', price: 8,
-    back: c => `<circle cx="100" cy="40" r="17" fill="${c.hair}"/>`,
-    front: c => `<path d="M60 90 Q58 50 100 50 Q142 50 140 90 Q130 66 100 62 Q70 66 60 90 Z" fill="${c.hair}"/>
-      <path d="M86 55 Q100 49 114 55" stroke="${TIE}" stroke-width="5" fill="none" stroke-linecap="round"/>` },
+    back: c => `<g fill="${c.hair}" stroke="${c.hairD}" stroke-width="2.5"><circle cx="58" cy="100" r="12"/><circle cx="142" cy="100" r="12"/><circle cx="57" cy="118" r="10"/><circle cx="143" cy="118" r="10"/></g>`,
+    front: c => `<g fill="${c.hair}" stroke="${c.hairD}" stroke-width="2.5"><circle cx="64" cy="82" r="13"/><circle cx="72" cy="62" r="14"/><circle cx="138" cy="84" r="11"/><circle cx="134" cy="68" r="13"/>
+      <circle cx="122" cy="56" r="14"/><circle cx="106" cy="50" r="14"/><circle cx="88" cy="52" r="14"/></g>` + SHINE('M84 46 Q96 42 106 44') },
   // ---------- 머리 색 ----------
   { id: 'hc_brown', cat: 'hairColor', name: '갈색', price: 0, color: '#3b2a1a' },
   { id: 'hc_black', cat: 'hairColor', name: '검은색', price: 0, color: '#111827' },
@@ -155,7 +201,8 @@ function renderCharacter(look, px, cls) {
     const it = ITEM_BY_ID[look[cat]];
     return it && it.cat === cat ? it : ITEM_BY_ID[DEFAULT_EQUIP[cat]];
   };
-  const c = { uid: 'c' + (++svgUid), hair: get('hairColor').color };
+  const hc = get('hairColor').color;
+  const c = { uid: 'c' + (++svgUid), hair: hc, hairD: shadeHex(hc, -0.45) };
   const cl = get('clothes'), hair = get('hair');
   return `<svg class="char ${cls || ''}" viewBox="0 0 200 200" width="${px}" height="${px}" role="img" aria-label="캐릭터">
     ${get('bg').draw(c)}
@@ -164,11 +211,13 @@ function renderCharacter(look, px, cls) {
       ${hair.back ? hair.back(c) : ''}
       <rect x="90" y="124" width="20" height="26" fill="${SKIN}"/>
       ${cl.draw(c)}
-      <circle cx="100" cy="92" r="40" fill="${SKIN}"/>
+      <circle cx="60" cy="99" r="8" fill="${SKIN}" stroke="${SKIN_LINE}" stroke-width="2"/>
+      <circle cx="140" cy="99" r="8" fill="${SKIN}" stroke="${SKIN_LINE}" stroke-width="2"/>
+      <circle cx="100" cy="92" r="40" fill="${SKIN}" stroke="${SKIN_LINE}" stroke-width="2"/>
+      ${look.gender === 'girl' ? LASHES : ''}
       ${hair.front(c)}
       <circle cx="75" cy="108" r="6" fill="#fb7185" opacity=".35"/><circle cx="125" cy="108" r="6" fill="#fb7185" opacity=".35"/>
       ${get('face').draw(c)}
-      ${look.gender === 'girl' ? LASHES : ''}
       ${get('hat').draw(c)}
       ${get('acc').draw(c)}
     </g>
