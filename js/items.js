@@ -22,7 +22,7 @@ function starPts(cx, cy, R, r) {
   return p.join(' ');
 }
 const CATS = [
-  ['help', '도움 아이템'], ['hair', '머리 모양'], ['hairColor', '머리 색'], ['face', '표정'],
+  ['help', '도움 아이템'], ['pet', '🐶 펫'], ['hair', '머리 모양'], ['hairColor', '머리 색'], ['face', '표정'],
   ['clothes', '옷'], ['hat', '모자'], ['acc', '소품'], ['bg', '배경'],
 ];
 /* 머리카락 그리기 도구 — 테두리 선(진한 색), 머리결 선, 윤기(흰 줄)로 만화 느낌을 냅니다. */
@@ -33,6 +33,66 @@ const SHORT_TOP = 'M58 96 C54 62 72 44 100 44 C130 44 148 62 142 96 C138 80 130 
 const LONG_BACK = 'M100 42 C66 42 50 64 50 98 C50 130 48 156 47 170 Q48 181 61 178 L139 178 Q152 181 153 170 C152 156 150 130 150 98 C150 64 134 42 100 42 Z';
 const LOCK_L = 'M61 86 C54 110 54 140 50 168 C49 177 57 183 65 178 C67 160 68 130 70 104 Z';
 const LOCK_R = 'M139 86 C146 110 146 140 150 168 C151 177 143 183 135 178 C133 160 132 130 130 104 Z';
+
+/* ================================================================
+   펫 — 60×60 칸 안에 그립니다. 동글동글한 몸, 부드러운 갈색 테두리, 점 눈, 볼터치.
+   lv(레벨)이 5 이상이면 빨간 목걸이, 10이면 금색 별 이름표가 생겨요.
+   ================================================================ */
+const PET_LINE = '#5a3a22';
+const PS = (fill, d) => `<path d="${d}" fill="${fill}" stroke="${PET_LINE}" stroke-width="2" stroke-linejoin="round"/>`;
+const PE = (fill, cx, cy, rx, ry, rot) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${fill}" stroke="${PET_LINE}" stroke-width="2"${rot ? ` transform="rotate(${rot} ${cx} ${cy})"` : ''}/>`;
+function petFace(y, wide) {
+  const dx = wide || 6;
+  return `<ellipse cx="${30 - dx}" cy="${y}" rx="1.9" ry="2.3" fill="${PET_LINE}"/><ellipse cx="${30 + dx}" cy="${y}" rx="1.9" ry="2.3" fill="${PET_LINE}"/>
+    <circle cx="${30 - dx - 0.6}" cy="${y - 0.9}" r="0.7" fill="#fff"/><circle cx="${30 + dx - 0.6}" cy="${y - 0.9}" r="0.7" fill="#fff"/>
+    <ellipse cx="30" cy="${y + 3.6}" rx="2.2" ry="1.5" fill="${PET_LINE}"/>
+    <path d="M27 ${y + 5.6} Q28.5 ${y + 7.6} 30 ${y + 5.6} Q31.5 ${y + 7.6} 33 ${y + 5.6}" stroke="${PET_LINE}" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+    <ellipse cx="${30 - dx - 4.5}" cy="${y + 4.5}" rx="3" ry="2" fill="#ff8fa3" opacity=".55"/><ellipse cx="${30 + dx + 4.5}" cy="${y + 4.5}" rx="3" ry="2" fill="#ff8fa3" opacity=".55"/>`;
+}
+const petFeet = fill => PE(fill, 20, 55, 4.5, 3) + PE(fill, 40, 55, 4.5, 3);
+function petBadge(lv) {
+  if (lv >= 10) return `<path d="M18 41 Q30 47 42 41" stroke="#e23b3b" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+    <polygon points="${starPts(30, 47, 5, 2.2)}" fill="#facc15" stroke="#b45309" stroke-width="1"/>`;
+  if (lv >= 5) return `<path d="M18 41 Q30 47 42 41" stroke="#e23b3b" stroke-width="3.2" fill="none" stroke-linecap="round"/><circle cx="30" cy="46" r="2.4" fill="#fde047" stroke="#b45309" stroke-width="1"/>`;
+  return '';
+}
+const PETS = {
+  shiba: lv => PS('#f2b56b', 'M49 40 C58 36 56 26 50 28 C46 30 50 34 47 36 Z') +
+    PE('#f2b56b', 30, 45, 17, 11) + petFeet('#fff7ec') +
+    PS('#f2b56b', 'M15 21 L17 8 L27 15 Z') + PS('#f2b56b', 'M45 21 L43 8 L33 15 Z') +
+    `<path d="M18 18 L19 11 L24 15 Z M42 18 L41 11 L36 15 Z" fill="#ffb3a7"/>` +
+    PE('#f2b56b', 30, 28, 16, 14.5) + `<ellipse cx="30" cy="34" rx="10" ry="6.5" fill="#fff7ec"/>` +
+    `<ellipse cx="21" cy="24" rx="2.5" ry="1.3" fill="#fff7ec"/><ellipse cx="39" cy="24" rx="2.5" ry="1.3" fill="#fff7ec"/>` + petFace(29) + petBadge(lv),
+  spitz: lv => {
+    const fluff = [0, 36, 144, 180, 216, 252, 288, 324].map(a => {   // 턱 아래는 비워 깔끔하게
+      const r = a * Math.PI / 180; return `<circle cx="${(30 + 15 * Math.cos(r)).toFixed(1)}" cy="${(29 + 14 * Math.sin(r)).toFixed(1)}" r="6"/>`;
+    }).join('');
+    return PS('#fffdf8', 'M47 38 C58 32 58 22 50 24 C45 26 49 32 45 35 Z') +
+      PE('#fffdf8', 30, 45, 17, 11) + petFeet('#fffdf8') +
+      PS('#fffdf8', 'M17 20 L18 9 L26 15 Z') + PS('#fffdf8', 'M43 20 L42 9 L34 15 Z') +
+      `<g fill="#fffdf8" stroke="${PET_LINE}" stroke-width="2">${fluff}</g><ellipse cx="30" cy="29" rx="15" ry="13.5" fill="#fffdf8"/>` +
+      `<path d="M19 17 L20 11 L24 15 Z M41 17 L40 11 L36 15 Z" fill="#ffc2c2"/>` + petFace(29) + petBadge(lv);
+  },
+  beagle: lv => PS('#fff7ec', 'M47 36 C54 30 56 22 52 21 C49 22 50 29 45 33 Z') + `<path d="M52 21 C54 21 55 24 53 26" fill="#fff" stroke="${PET_LINE}" stroke-width="1.2"/>` +
+    PE('#fff7ec', 30, 45, 17, 11) + `<path d="M30 35 C40 35 45 40 46 45 C40 44 34 40 30 35 Z" fill="#c98544"/>` + petFeet('#fff7ec') +
+    PE('#fff7ec', 30, 28, 16, 14.5) + `<path d="M17 22 C20 12 40 12 43 22 C38 18 33 17 30 26 C27 17 22 18 17 22 Z" fill="#c98544"/>` +
+    PE('#8a5a2b', 15, 30, 5.5, 10, 12) + PE('#8a5a2b', 45, 30, 5.5, 10, -12) + petFace(30) + petBadge(lv),
+  corgi: lv => PE('#f5a35c', 30, 45, 18, 11) + `<ellipse cx="30" cy="48" rx="10" ry="7" fill="#fff7ec"/>` + petFeet('#fff7ec') +
+    PS('#f5a35c', 'M13 24 L13 4 L27 15 Z') + PS('#f5a35c', 'M47 24 L47 4 L33 15 Z') +
+    `<path d="M16 19 L16 9 L23 15 Z M44 19 L44 9 L37 15 Z" fill="#ffb3a7"/>` +
+    PE('#f5a35c', 30, 28, 16, 14.5) + `<path d="M30 17 C27 24 22 30 21 36 C25 40 35 40 39 36 C38 30 33 24 30 17 Z" fill="#fff7ec"/>` + petFace(29, 7) + petBadge(lv),
+  cat: lv => PS('#f3d7a7', 'M46 46 C58 46 58 30 52 24 C50 23 49 25 51 28 C55 34 52 42 45 41 Z') +
+    PE('#f3d7a7', 30, 45, 16, 11) + petFeet('#fff7ec') +
+    PS('#f3d7a7', 'M15 22 L16 7 L27 15 Z') + PS('#f3d7a7', 'M45 22 L44 7 L33 15 Z') +
+    `<path d="M18 18 L19 11 L24 15 Z M42 18 L41 11 L36 15 Z" fill="#ffb3a7"/>` +
+    PE('#f3d7a7', 30, 28, 16, 14.5) +
+    `<path d="M30 15 L30 20 M25 16 L26 20 M35 16 L34 20" stroke="#c98544" stroke-width="2" stroke-linecap="round"/>` +
+    `<path d="M10 31 L18 32 M10 35 L18 34 M50 31 L42 32 M50 35 L42 34" stroke="${PET_LINE}" stroke-width="1" stroke-linecap="round"/>` + petFace(29) + petBadge(lv),
+  bunny: lv => PE('#ffffff', 22, 12, 4.5, 11, -8) + PE('#ffffff', 38, 12, 4.5, 11, 8) +
+    `<ellipse cx="22" cy="13" rx="2" ry="7.5" fill="#ffc2d1" transform="rotate(-8 22 13)"/><ellipse cx="38" cy="13" rx="2" ry="7.5" fill="#ffc2d1" transform="rotate(8 38 13)"/>` +
+    `<circle cx="48" cy="46" r="5" fill="#fff" stroke="${PET_LINE}" stroke-width="2"/>` +
+    PE('#ffffff', 30, 45, 16, 11) + petFeet('#ffffff') + PE('#ffffff', 30, 30, 15, 13.5) + petFace(31) + petBadge(lv),
+};
 
 /* gender: 'girl' 이면 여자아이만, 'boy' 이면 남자아이만, 없으면 둘 다 고를 수 있어요. */
 const ITEMS = [
@@ -181,11 +241,27 @@ const ITEMS = [
   { id: 'bg_forest', cat: 'bg', name: '숲', price: 10, draw: () => `<rect width="200" height="200" fill="#dcfce7"/>
       <g fill="#16a34a"><polygon points="22,150 6,190 38,190"/><polygon points="22,120 8,160 36,160"/>
       <polygon points="178,150 162,190 194,190"/><polygon points="178,120 164,160 192,160"/></g>` },
+  // ---------- 펫 ----------
+  { id: 'pet_none', cat: 'pet', name: '없음', price: 0, draw: () => '' },
+  { id: 'pet_shiba', cat: 'pet', name: '시바견', price: 5, draw: PETS.shiba },
+  { id: 'pet_beagle', cat: 'pet', name: '비글', price: 8, draw: PETS.beagle },
+  { id: 'pet_cat', cat: 'pet', name: '고양이', price: 10, draw: PETS.cat },
+  { id: 'pet_corgi', cat: 'pet', name: '웰시코기', price: 10, draw: PETS.corgi },
+  { id: 'pet_bunny', cat: 'pet', name: '토끼', price: 12, draw: PETS.bunny },
+  { id: 'pet_spitz', cat: 'pet', name: '하얀 스피츠', price: 15, draw: PETS.spitz },
 ];
+/* 펫 레벨: 밥을 5번 줄 때마다 1씩 올라 최고 10 */
+const PET_FOOD_PER_LV = 5, PET_MAX_LV = 10, PET_FOOD_PRICE = 1;
+function petLevel(food) { return Math.min(PET_MAX_LV, 1 + Math.floor((food || 0) / PET_FOOD_PER_LV)); }
+function renderPet(id, px, lv, cls) {
+  const it = ITEM_BY_ID[id];
+  if (!it || it.cat !== 'pet' || id === 'pet_none') return '';
+  return `<svg class="petsvg ${cls || ''}" viewBox="-3 -4 66 66" width="${px}" height="${px}" role="img" aria-label="${it.name}"><g class="pet">${it.draw(lv || 1)}</g></svg>`;
+}
 const ITEM_BY_ID = Object.fromEntries(ITEMS.map(it => [it.id, it]));
 const DEFAULT_EQUIP = {
   hair: 'hair_short', hairColor: 'hc_brown', face: 'fc_smile', clothes: 'cl_blue',
-  hat: 'hat_none', acc: 'acc_none', bg: 'bg_basic',
+  hat: 'hat_none', acc: 'acc_none', bg: 'bg_basic', pet: 'pet_none',
 };
 /* 남자아이/여자아이를 고르면 바뀌는 기본 모습 (둘 다 무료) */
 const GENDER_DEFAULTS = {
@@ -204,6 +280,14 @@ function renderCharacter(look, px, cls) {
   const hc = get('hairColor').color;
   const c = { uid: 'c' + (++svgUid), hair: hc, hairD: shadeHex(hc, -0.45) };
   const cl = get('clothes'), hair = get('hair');
+  // 펫은 캐릭터 아래쪽 옆에 앉아요. 주판(왼쪽 소품)을 들고 있으면 오른쪽에 앉아요.
+  const petLayer = () => {
+    const p = get('pet');
+    if (!p || p.id === 'pet_none') return '';
+    const x = get('acc').id === 'acc_abacus' ? 118 : 8;
+    // 바깥 g 는 자리, 안쪽 g 는 깡충 움직임 (움직임이 자리를 덮어쓰지 않도록 나눔)
+    return `<g transform="translate(${x} 126) scale(1.24)"><g class="pet">${p.draw(look.petLv || 1)}</g></g>`;
+  };
   return `<svg class="char ${cls || ''}" viewBox="0 0 200 200" width="${px}" height="${px}" role="img" aria-label="캐릭터">
     ${get('bg').draw(c)}
     <g class="body">
@@ -221,5 +305,6 @@ function renderCharacter(look, px, cls) {
       ${get('hat').draw(c)}
       ${get('acc').draw(c)}
     </g>
+    ${petLayer()}
   </svg>`;
 }

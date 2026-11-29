@@ -62,8 +62,17 @@ saveStore();
 function askPersist() { try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {} }
 document.addEventListener('pointerdown', askPersist, { once: true });
 
+/* 펫마다 준 밥 개수 { pet_shiba: 7, ... } */
+store.pets = store.pets && typeof store.pets === 'object' && !Array.isArray(store.pets) ? store.pets : {};
+for (const k in store.pets) if (!Number.isFinite(store.pets[k]) || store.pets[k] < 0) store.pets[k] = 0;
+function petLv(id) { return petLevel(store.pets[id || store.equip.pet]); }
+
 function charName() { return store.charName.trim() || '내 캐릭터'; }
-function myLook(extra) { return Object.assign({ gender: store.gender }, store.equip, extra || {}); }
+function myLook(extra) {
+  const look = Object.assign({ gender: store.gender }, store.equip, extra || {});
+  look.petLv = petLv(look.pet);
+  return look;
+}
 
 /* ---------- 알림 ---------- */
 function toast(msg, ms) {
@@ -206,7 +215,8 @@ $('btnInstall').onclick = async () => {
   if (deferredPrompt) { deferredPrompt.prompt(); try { await deferredPrompt.userChoice; } catch (e) {} deferredPrompt = null; return; }
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   if (ios) showModal('📲 아이폰에 설치하기',
-    '1. <b>Safari</b>로 이 주소를 열어요<br>2. 아래쪽 <b>공유 버튼(□↑)</b>을 눌러요<br>3. <b>홈 화면에 추가</b>를 눌러요<br><br>홈 화면 아이콘으로 열면 앱처럼 실행되고, 기록도 그대로 이어져요.');
+    '1. <b>Safari</b>로 이 주소를 열어요<br>2. 아래쪽 <b>공유 버튼(□↑)</b>을 눌러요<br>3. <b>홈 화면에 추가</b>를 눌러요<br><br>' +
+    '⚠️ 아이폰은 Safari와 홈 화면 앱의 기록이 <b>따로</b> 저장돼요.<br>설치 전에 <b>💾 내 기록 → 복사하기</b>로 코드를 받아 두고,<br>설치한 앱에서 <b>되살리기</b>에 붙여 넣으면 그대로 이어져요.');
   else showModal('📲 휴대폰에 설치하기',
     '1. <b>Chrome</b>으로 이 주소를 열어요<br>2. 오른쪽 위 <b>⋮ 메뉴</b>를 눌러요<br>3. <b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 눌러요<br><br>홈 화면 아이콘으로 열면 앱처럼 실행되고, 기록도 그대로 이어져요.');
 };
@@ -262,11 +272,14 @@ function renderShop() {
     card.appendChild(b); grid.appendChild(card);
     return;
   }
+  if (shopCat === 'pet') renderPetCare(grid);
   ITEMS.filter(it => it.cat === shopCat && hairFits(it, store.gender)).forEach(it => {
     const card = document.createElement('div');
     const equipped = store.equip[it.cat] === it.id;
     card.className = 'item wood' + (equipped ? ' equipped' : '');
-    card.innerHTML = '<div class="thumb">' + renderCharacter(myLook({ [it.cat]: it.id }), 100) + '</div>';
+    if (it.cat === 'pet') {
+      card.innerHTML = '<div class="thumb pet-thumb">' + (it.id === 'pet_none' ? '<span class="nopet">🚫</span>' : renderPet(it.id, 96, petLv(it.id))) + '</div>';
+    } else card.innerHTML = '<div class="thumb">' + renderCharacter(myLook({ [it.cat]: it.id }), 100) + '</div>';
     const name = document.createElement('div'); name.className = 'iname'; name.textContent = it.name;
     card.appendChild(name);
     let b;
@@ -282,6 +295,38 @@ function renderShop() {
     }
     card.appendChild(b); grid.appendChild(card);
   });
+}
+/* 펫 돌보기 카드: 지금 데리고 다니는 펫, 레벨, 밥 주기 */
+function renderPetCare(grid) {
+  const id = store.equip.pet, it = ITEM_BY_ID[id];
+  const card = document.createElement('div');
+  card.className = 'item wood help petcare';
+  if (!it || id === 'pet_none') {
+    card.innerHTML = '<div class="iname">🐾 펫 친구를 데려와요</div><div class="desc">아래에서 펫을 고르면 캐릭터 옆에 같이 다녀요.<br>밥을 주면 레벨이 올라 목걸이와 이름표가 생겨요.</div>';
+    grid.appendChild(card); return;
+  }
+  const food = store.pets[id] || 0, lv = petLevel(food), max = lv >= PET_MAX_LV;
+  const into = food % PET_FOOD_PER_LV;
+  const hearts = max ? '💖'.repeat(PET_FOOD_PER_LV) : '❤️'.repeat(into) + '🤍'.repeat(PET_FOOD_PER_LV - into);
+  card.innerHTML = `<div class="pet-stage" id="petStage">${renderPet(id, 120, lv)}</div>
+    <div class="iname">${it.name} <span class="petlv">Lv ${lv}</span></div>
+    <div class="hearts">${hearts}</div>
+    <div class="desc">${max ? '최고 레벨이에요! 금색 별 이름표를 받았어요 ⭐' : '밥을 ' + (PET_FOOD_PER_LV - into) + '번 더 주면 Lv ' + (lv + 1) + (lv + 1 === 5 ? ' · 빨간 목걸이!' : lv + 1 === PET_MAX_LV ? ' · 금색 별 이름표!' : '')}</div>`;
+  const b = document.createElement('button');
+  if (store.stars < PET_FOOD_PRICE) { b.className = 'btn gray'; b.disabled = true; b.textContent = '🦴 밥 주기 (⭐ ' + PET_FOOD_PRICE + ' 필요)'; }
+  else { b.className = 'btn orange'; b.textContent = '🦴 밥 주기 ⭐ ' + PET_FOOD_PRICE; }
+  b.onclick = () => {
+    if (store.stars < PET_FOOD_PRICE) return;
+    store.stars -= PET_FOOD_PRICE;
+    store.pets[id] = (store.pets[id] || 0) + 1;
+    const up = petLevel(store.pets[id]) > lv;
+    saveStore(); renderShop();
+    const st = $('petStage');
+    if (st) { st.classList.add('fed'); const h = document.createElement('span'); h.className = 'float-heart'; h.textContent = up ? '🎉' : '💕'; st.appendChild(h); }
+    beep(up ? 988 : 660, 0.08);
+    if (up) toast(it.name + ' 레벨 업! Lv ' + petLevel(store.pets[id]));
+  };
+  card.appendChild(b); grid.appendChild(card);
 }
 $('btnShop').onclick = () => openShop('help');
 $('btnShopBack').onclick = goSetup;
@@ -591,40 +636,113 @@ function readBackupCode(code) {
     return data && typeof data === 'object' && !Array.isArray(data) && Number.isFinite(data.stars) ? data : null;
   } catch (e) { return null; }
 }
+/* 기록 한 줄 요약: ⭐ 27 · 하늘이 · 합격 2급 */
+function saveSummary(d) {
+  const passed = GRADE_LIST.filter(g => ((d.best || {})[g.name] || 0) >= EXAM_PASS).length;
+  const name = (typeof d.charName === 'string' && d.charName.trim()) || '이름 없음';
+  return '⭐ ' + d.stars + ' · ' + name + ' · 합격 ' + passed + '급';
+}
+/* 복사: ① 클립보드 → ② 옛날 방식 복사 → ③ 둘 다 막혀 있으면 코드 전체를 선택해 둠 */
+async function copyText(text, area) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+  try {
+    const t = document.createElement('textarea');
+    t.value = text; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+    document.body.appendChild(t); t.select(); t.setSelectionRange(0, text.length);
+    const ok = document.execCommand('copy'); t.remove();
+    if (ok) return true;
+  } catch (e) {}
+  if (area) { area.removeAttribute('readonly'); area.focus(); area.select(); area.setSelectionRange(0, text.length); }
+  return false;
+}
+function bkMsg(id, text, kind) { const el = $(id); el.textContent = text; el.className = 'bk-msg' + (kind ? ' ' + kind : ''); }
+
 function openBackup() {
   const code = makeBackupCode();
   showModal('💾 내 기록', `
-    <div class="bk-sum">⭐ ${store.stars} · 합격 ${passedCount()}급 · 아이템 ${store.owned.length}개</div>
+    <div class="bk-sum">${saveSummary(store)}</div>
     <div class="bk-note">기록은 이 휴대폰에 자동으로 저장되고,<br>앱이 새 버전으로 바뀌어도 그대로 남아요.</div>
-    <div class="bk-h">백업 코드</div>
+    <div class="bk-h">① 백업 코드 보관하기</div>
     <textarea id="bkCode" class="bk-code" readonly rows="3"></textarea>
-    <button class="btn blue small" id="bkCopy">📋 코드 복사하기</button>
-    <div class="bk-note">복사한 코드를 메모장이나 카톡 나에게 보내기에<br>저장해 두면 언제든 되살릴 수 있어요.</div>
-    <div class="bk-h">백업 코드로 불러오기</div>
-    <textarea id="bkIn" class="bk-code" rows="3" placeholder="여기에 백업 코드를 붙여 넣어요"></textarea>
-    <button class="btn orange small" id="bkLoad">불러오기</button>
+    <div class="bk-row">
+      <button class="btn blue small" id="bkCopy">📋 복사하기</button>
+      <button class="btn green small" id="bkShare">📤 보내기</button>
+    </div>
+    <div class="bk-msg" id="bkCopyMsg">복사해서 메모장이나 카톡 "나에게 보내기"에 보관해요</div>
+    <div class="bk-h">② 백업 코드로 되살리기</div>
+    <textarea id="bkIn" class="bk-code" rows="3" placeholder="여기를 길게 눌러 백업 코드를 붙여 넣어요"></textarea>
+    <div class="bk-row">
+      <button class="btn gray small" id="bkPaste">📥 붙여넣기</button>
+      <button class="btn orange small" id="bkLoad" disabled>되살리기</button>
+    </div>
+    <div class="bk-msg" id="bkLoadMsg">코드를 넣으면 어떤 기록인지 먼저 보여 줘요</div>
+    <div class="bk-confirm" id="bkConfirm" hidden>
+      <div class="bk-ctext" id="bkCText"></div>
+      <div class="bk-row">
+        <button class="btn gray small" id="bkNo">취소</button>
+        <button class="btn red small" id="bkYes">바꾸기</button>
+      </div>
+    </div>
     <div class="bk-ver">앱 버전 ${APP_VERSION}</div>`, '닫기');
   $('bkCode').value = code;
+
   $('bkCopy').onclick = async () => {
-    try { await navigator.clipboard.writeText(code); toast('백업 코드를 복사했어요'); }
-    catch (e) { $('bkCode').select(); toast('코드를 길게 눌러 복사해 주세요'); }
+    if (await copyText(code, $('bkCode'))) bkMsg('bkCopyMsg', '✔ 복사했어요! 메모장이나 카톡에 붙여 넣어 보관해요', 'ok');
+    else bkMsg('bkCopyMsg', '코드를 모두 선택해 두었어요. 파란 부분을 길게 눌러 "복사"를 눌러요', 'warn');
   };
-  let armed = false;
+  // 휴대폰 공유 창(카톡, 메시지, 메모 등)으로 바로 보내기
+  if (navigator.share) {
+    $('bkShare').onclick = async () => {
+      try { await navigator.share({ title: '플래시 암산 백업 코드', text: code }); bkMsg('bkCopyMsg', '✔ 보냈어요! 받은 곳에 잘 보관해요', 'ok'); }
+      catch (e) { if (e && e.name !== 'AbortError') $('bkCopy').onclick(); }
+    };
+  } else $('bkShare').hidden = true;
+
+  let pending = null;
+  const check = () => {
+    const raw = $('bkIn').value.trim();
+    $('bkConfirm').hidden = true;
+    if (!raw) { pending = null; $('bkLoad').disabled = true; bkMsg('bkLoadMsg', '코드를 넣으면 어떤 기록인지 먼저 보여 줘요'); return; }
+    pending = readBackupCode(raw);
+    $('bkLoad').disabled = !pending;
+    if (pending) bkMsg('bkLoadMsg', '✔ ' + saveSummary(pending) + ' 기록이에요', 'ok');
+    else bkMsg('bkLoadMsg', '코드가 맞지 않아요. "FA1:"로 시작하는 코드 전체를 넣어 주세요', 'bad');
+  };
+  $('bkIn').addEventListener('input', check);
+  $('bkPaste').onclick = async () => {
+    try { $('bkIn').value = await navigator.clipboard.readText(); check(); }
+    catch (e) { $('bkIn').focus(); bkMsg('bkLoadMsg', '위 칸을 길게 눌러 "붙여넣기"를 눌러 주세요', 'warn'); }
+  };
   $('bkLoad').onclick = () => {
-    const data = readBackupCode($('bkIn').value);
-    if (!data) { toast('백업 코드가 맞지 않아요'); return; }
-    if (!armed) {   // 지금 기록을 덮어쓰므로 한 번 더 확인
-      armed = true; $('bkLoad').className = 'btn red small';
-      $('bkLoad').textContent = '한 번 더 누르면 바꿔요';
-      toast('⭐ ' + data.stars + '개 기록이에요. 지금 기록 대신 들어가요', 3000);
-      return;
-    }
-    try { localStorage.setItem(STORE_KEY + '.before-restore', JSON.stringify(store)); } catch (e) {}
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); } catch (e) {}
+    if (!pending) return;
+    $('bkCText').innerHTML = '지금 기록 <b>' + saveSummary(store).replace(/</g, '&lt;') + '</b><br>⬇<br>백업 기록 <b>' +
+      saveSummary(pending).replace(/</g, '&lt;') + '</b><br>으로 바꿀까요?';
+    $('bkConfirm').hidden = false;
+    $('bkConfirm').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  };
+  $('bkNo').onclick = () => { $('bkConfirm').hidden = true; };
+  $('bkYes').onclick = () => {
+    try {
+      localStorage.setItem(STORE_KEY + '.before-restore', JSON.stringify(store));
+      localStorage.setItem(STORE_KEY, JSON.stringify(pending));
+      if (localStorage.getItem(STORE_KEY) !== JSON.stringify(pending)) throw new Error('not saved');
+    } catch (e) { bkMsg('bkLoadMsg', '저장이 안 돼요. 브라우저의 "비공개(시크릿) 모드"를 끄고 다시 해 주세요', 'bad'); return; }
+    try { sessionStorage.setItem('flashAnzan.restored', saveSummary(pending)); } catch (e) {}
     location.reload();
   };
 }
 $('btnBackup').onclick = openBackup;
+
+/* ---------- 기록이 지워지기 쉬운 곳 알려 주기 ----------
+   카카오톡·네이버 같은 앱 안에서 열면 그 앱이 기록을 지울 수 있어요. */
+function inAppBrowser() { return /KAKAOTALK|NAVER\(|Instagram|FBAN|FBAV|Line\/|DaumApps|everytimeApp/i.test(navigator.userAgent); }
+function storageWorks() { try { localStorage.setItem('flashAnzan.t', '1'); localStorage.removeItem('flashAnzan.t'); return true; } catch (e) { return false; } }
+function renderSaveWarn() {
+  const w = $('saveWarn');
+  if (!storageWorks()) { w.hidden = false; $('saveWarnTxt').textContent = '기록을 저장할 수 없는 상태예요. 비공개(시크릿) 모드를 끄고 열어 주세요.'; return; }
+  if (inAppBrowser()) { w.hidden = false; $('saveWarnTxt').textContent = '카톡 같은 앱 안에서는 기록이 지워질 수 있어요. 오른쪽 위 메뉴 → "다른 브라우저로 열기"를 눌러 주세요.'; return; }
+  w.hidden = true;
+}
 
 /* ---------- 앱처럼 실행 (오프라인 지원) ---------- */
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
@@ -636,4 +754,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
 
 saveStore();
 goSetup();
-if (upgradedFrom) toast('🎉 새 버전 업데이트! 기록은 그대로예요', 3500);
+renderSaveWarn();
+let restored = null;
+try { restored = sessionStorage.getItem('flashAnzan.restored'); sessionStorage.removeItem('flashAnzan.restored'); } catch (e) {}
+if (restored) showModal('✔ 기록을 되살렸어요', '<b>' + restored.replace(/</g, '&lt;') + '</b><br>이어서 해요!', '좋아요');
+else if (upgradedFrom) toast('🎉 새 버전 업데이트! 기록은 그대로예요', 3500);
