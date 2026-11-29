@@ -2,7 +2,7 @@
    파일을 고쳐서 올릴 때는 아래 버전 숫자를 하나 올려 주세요 (예: v4 → v5).
    ※ 여기서 보관하는 것은 "앱 파일"뿐입니다. 별·캐릭터·시험 기록은 따로 저장되어
      버전이 바뀌어도 지워지지 않습니다. */
-const CACHE = 'flash-anzan-v4';
+const CACHE = 'flash-anzan-v6';
 const FILES = [
   './', './index.html', './css/style.css',
   './js/config.js', './js/problem.js', './js/items.js', './js/app.js', './js/sudoku.js',
